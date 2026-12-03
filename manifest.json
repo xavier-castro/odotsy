@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "xavier-castro.odotsy",
   "name": "Odotsy",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "author": "telep",
   "license": "MIT",
   "description": "ChatGPT Dots in the bar: click your dot and the chat drops down from the top. Pop it out into a window when you need more room.",
@@ -30,7 +30,8 @@
       "avatar": "",
       "url": "https://chatgpt.com/dots/home",
       "dotBadges": false,
-      "dotToastTitle": "dot"
+      "dotToastTitle": "dot",
+      "ambientMotion": true
     },
     "schema": [
       {
@@ -76,6 +77,13 @@
         "type": "string",
         "label": "Exact Dot notification title",
         "defaultValue": "dot"
+      },
+      {
+        "key": "ambientMotion",
+        "type": "boolean",
+        "label": "Ambient cloud expressions",
+        "defaultValue": true,
+        "description": "Decorative blinks and glances. Not a live Dot activity indicator."
       }
     ]
   }

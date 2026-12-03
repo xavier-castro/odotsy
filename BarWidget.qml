@@ -31,6 +31,45 @@ BarWidget {
   readonly property int badgeCount: dotAlertCount + (unreadLocal ? 1 : 0)
   property string localStatus: "idle"
   readonly property bool thinking: localStatus === "running" || drawer.running || standalone.running
+  // Ambient expressions are decoration only, never a ChatGPT activity signal.
+  readonly property bool ambientMotion: setting("ambientMotion", true) === true
+  readonly property bool ambientReady: ambientMotion && visible && !thinking && !actionsOpen
+                                       && Style.duration(160) > 0 && portrait.status === Image.Ready
+  property int idlePose: 0 // neutral, blink, look left, look right
+  property int nextIdlePose: 1
+
+  onAmbientReadyChanged: {
+    if (ambientReady) idleWait.restart()
+    else {
+      idleWait.stop()
+      idleReset.stop()
+      idlePose = 0
+    }
+  }
+
+  Timer {
+    id: idleWait
+    interval: 3500
+    onTriggered: {
+      if (!root.ambientReady) return
+      root.idlePose = root.nextIdlePose === 1 && root.avatar !== "" ? 2 : root.nextIdlePose
+      root.nextIdlePose = root.nextIdlePose === 1
+                         ? (Math.random() < 0.5 ? 2 : 3) : 1
+      idleReset.interval = root.idlePose === 1 ? 135 : 460
+      idleReset.restart()
+    }
+  }
+
+  Timer {
+    id: idleReset
+    onTriggered: {
+      root.idlePose = 0
+      if (!root.ambientReady) return
+      idleWait.interval = 5500 + Math.floor(Math.random() * 4500)
+      idleWait.restart()
+    }
+  }
+
   property bool unreadLocal: false
   property bool actionsOpen: false
   property bool dropped: false
@@ -161,14 +200,55 @@ BarWidget {
       }
     }
 
-    Image {
+    Item {
       id: icon
       anchors.centerIn: parent
       width: Math.round(button.barSize * 0.75)
       height: width
-      smooth: true
-      mipmap: true
-      source: root.avatar !== "" ? "file://" + root.avatar.replace(/^~/, Quickshell.env("HOME")) : Qt.resolvedUrl("dots.png")
+
+      Item {
+        id: cloud
+        anchors.fill: parent
+        rotation: root.idlePose === 2 ? -5 : root.idlePose === 3 ? 5 : 0
+        Behavior on rotation {
+          NumberAnimation { duration: Style.duration(180); easing.type: Easing.OutCubic }
+        }
+        Image {
+          id: portrait
+          anchors.fill: parent
+          smooth: true
+          mipmap: true
+          source: root.avatar !== "" ? "file://" + root.avatar.replace(/^~/, Quickshell.env("HOME")) : Qt.resolvedUrl("dots.png")
+        }
+
+        // The eyelids line up with the bundled 256px portrait only.
+        Repeater {
+          model: root.avatar === "" ? 2 : 0
+          delegate: Rectangle {
+            required property int index
+            x: (index === 0 ? 123 : 163) * cloud.width / 256
+            y: 88 * cloud.height / 256
+            width: 26 * cloud.width / 256
+            height: 41 * cloud.height / 256
+            radius: 3 * cloud.width / 256
+            color: index === 0 ? "#e8e9fa" : "#e6e8f9"
+            opacity: root.idlePose === 1 ? 1 : 0
+            visible: opacity > 0
+            antialiasing: true
+            Behavior on opacity {
+              NumberAnimation { duration: Style.duration(55); easing.type: Easing.OutCubic }
+            }
+            Rectangle {
+              anchors.centerIn: parent
+              width: 18 * cloud.width / 256
+              height: Math.max(0.65, 5 * cloud.height / 256)
+              radius: height / 2
+              color: "#343545"
+              antialiasing: true
+            }
+          }
+        }
+      }
     }
   }
 
