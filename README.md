@@ -9,7 +9,7 @@ No new window to manage, no tab to find. When you do want a full window, the `po
 ## Install
 
 ```sh
-omarchy plugin add https://github.com/telep-io/odotsy.git --enable
+omarchy plugin add https://github.com/xavier-castro/odotsy.git --enable
 omarchy restart shell
 ```
 
@@ -68,7 +68,7 @@ Size and URL changes apply the next time the dropdown opens (close a running Dot
 
 ### Your own dot
 
-Out of the box the bar shows a purple dot, and the dropdown opens `chatgpt.com/dots/home`, which takes you to your dot. To make it yours:
+Out of the box the bar shows a white cloud Dot, and the dropdown opens `chatgpt.com/dots/home`, which takes you to your dot. To make it yours:
 
 1. Save a picture of your dot as a square PNG (transparent corners if you want it round) and run `omarchy bar set telep.dots avatar /path/to/it.png`.
 2. Optionally, open your dot in the browser, copy the `chatgpt.com/dots/<id>` address, and run `omarchy bar set telep.dots url <that address>` to skip the home page.
@@ -101,6 +101,8 @@ The plugin makes no network requests and reads no browser data. Everything you t
 ## Not affiliated
 
 ChatGPT and Dots are OpenAI products. This is an unofficial launcher for the public ChatGPT web app, not affiliated with or endorsed by OpenAI.
+
+Cloud icon adapted from the [GSMArena reference image](https://fdn.gsmarena.com/imgroot/news/26/12/openai-dots-chatgpt-plus-europe/-1220x526/gsmarena_000.jpg).
 
 ## License
 
