@@ -6,6 +6,12 @@
 
 No new window to manage, no tab to find. When you do want a full window, the `pop out` tab under the dropdown's corner turns it into one.
 
+## Personal Agents Drawer integration
+
+With Personal Agents Drawer enabled and its Dots entry turned on, the cloud button opens the shared right-side drawer on the Dots tab. If the drawer is unavailable, Odotsy falls back to its original dropdown. You can remove the drawer’s diamond **from the bar** while leaving its service enabled.
+
+Right-click the cloud and choose **Capture focused window** to save a one-window PNG to your Pictures/Odotsy folder using Hypruse in read-only mode. The ring shows capture in progress, the green or orange dot shows the result, and the badge marks an unacknowledged local result. Use **Clear local indicator** to dismiss it. No screenshot leaves the machine unless you attach it yourself. These are local capture indicators, not cloud ChatGPT activity or unread status. Odotsy does not grant remote control.
+
 ## Install
 
 ```sh

@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "telep.dots",
   "name": "Odotsy",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "author": "telep",
   "license": "MIT",
   "description": "ChatGPT Dots in the bar: click your dot and the chat drops down from the top. Pop it out into a window when you need more room.",

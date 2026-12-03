@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+set -euo pipefail
+# The Drawer owns the browser profile and special workspace. Do not launch a
+# second Dots browser. An unavailable Drawer returns failure to the QML fallback.
+reply=$(hyprctl eval '
+  local drawer = agents_drawer
+  if type(drawer) ~= "table" or type(drawer.show) ~= "function" then
+    error("Personal Agents Drawer unavailable")
+  end
+  drawer.show("dots")
+  if drawer.current ~= "dots" then error("Dots is disabled in the drawer") end
+  drawer.open()
+' 2>&1)
+[[ "$reply" == ok ]]

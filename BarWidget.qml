@@ -1,13 +1,13 @@
 import QtQuick
 import Quickshell
 import Quickshell.Hyprland
+import Quickshell.Io
 import Quickshell.Wayland
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 
-// Bar entry: your Dots avatar. Click → bin/dots-toggle drops the ChatGPT Dots web
-// app down from the bar (Hyprland special workspace "dots"). While it is down,
-// a small tab hangs off its bottom-right corner to pop it out into a window.
+// Prefer the shared Personal Agents Drawer. Preserve standalone Odotsy as a fallback.
 BarWidget {
   id: root
   moduleName: "telep.dots"
@@ -21,10 +21,42 @@ BarWidget {
 
   readonly property var screen: QsWindow.window ? QsWindow.window.screen : null
   readonly property string toggleBin: Qt.resolvedUrl("bin/dots-toggle").toString().replace("file://", "")
+  readonly property string drawerBin: Qt.resolvedUrl("bin/dots-drawer").toString().replace("file://", "")
+  readonly property string captureBin: Qt.resolvedUrl("bin/dots-capture").toString().replace("file://", "")
+  property string localStatus: "idle"
+  property bool unreadLocal: false
+  property bool actionsOpen: false
   property bool dropped: false
+
+  function close() { actionsOpen = false }
+
+  Process {
+    id: drawer
+    command: [root.drawerBin]
+    onExited: function(code) { if (code !== 0) root.toggleStandalone() }
+  }
+
+  Process {
+    id: localCapture
+    command: [root.captureBin]
+    onExited: function(code) {
+      root.localStatus = code === 0 ? "done" : "failed"
+      root.unreadLocal = true
+      Quickshell.execDetached(["notify-send", "Odotsy",
+        code === 0 ? "Window captured locally. Attach the PNG to your chat only if you want to share it."
+                   : "Could not capture the active window. Focus an app window and try again."])
+    }
+  }
+
+  function beginCapture() {
+    if (localCapture.running) return
+    actionsOpen = false
+    localStatus = "running"
+    localCapture.running = true
+  }
   property int centerX: 0
 
-  function toggle() {
+  function toggleStandalone() {
     centerX = Math.round(button.mapToItem(null, button.width / 2, 0).x)
     Quickshell.execDetached([toggleBin, String(centerX), String(dropTop), String(dropWidth), String(dropHeight), url])
   }
@@ -47,8 +79,16 @@ BarWidget {
     bar: root.bar
     fixedWidth: icon.width + 2 * scaledHorizontalMargin
     hasVisualContent: true
-    tooltipText: "Dots"
-    onPressed: root.toggle()
+    tooltipText: root.localStatus === "running" ? "Dots: capturing a window"
+                 : root.localStatus === "done" ? "Dots: local capture complete"
+                 : root.localStatus === "failed" ? "Dots: local capture failed" : "Dots"
+    onPressed: function(mouseButton) {
+      if (mouseButton === Qt.RightButton) root.actionsOpen = !root.actionsOpen
+      else if (mouseButton === Qt.LeftButton) {
+        root.actionsOpen = false
+        if (!drawer.running) drawer.running = true
+      }
+    }
 
     Image {
       id: icon
@@ -58,6 +98,111 @@ BarWidget {
       smooth: true
       mipmap: true
       source: root.avatar !== "" ? "file://" + root.avatar.replace(/^~/, Quickshell.env("HOME")) : Qt.resolvedUrl("dots.png")
+    }
+  }
+
+  Rectangle {
+    parent: icon
+    anchors.centerIn: parent
+    width: icon.width + 4
+    height: width
+    radius: width / 2
+    color: "transparent"
+    border.width: 1
+    border.color: Commons.Color.foreground
+    visible: root.localStatus === "running"
+    SequentialAnimation on opacity {
+      running: root.localStatus === "running" && Style.duration(250) > 0
+      loops: Animation.Infinite
+      NumberAnimation { from: 1; to: 0.25; duration: Style.duration(250) }
+      NumberAnimation { from: 0.25; to: 1; duration: Style.duration(250) }
+    }
+  }
+
+  Rectangle {
+    parent: icon
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    width: Math.max(6, icon.width * 0.32)
+    height: width
+    radius: width / 2
+    color: root.localStatus === "done" ? "#65d889" : "#ff906a"
+    border.color: Commons.Color.background
+    border.width: 1
+    visible: root.localStatus === "done" || root.localStatus === "failed"
+  }
+
+  Rectangle {
+    parent: icon
+    anchors.right: parent.right
+    anchors.top: parent.top
+    width: Math.max(9, icon.width * 0.42)
+    height: width
+    radius: width / 2
+    color: Commons.Color.foreground
+    border.color: Commons.Color.background
+    border.width: 1
+    visible: root.unreadLocal
+    Text {
+      anchors.centerIn: parent
+      textFormat: Text.PlainText
+      text: "1"
+      font.pixelSize: Math.max(7, parent.width - 3)
+      color: Commons.Color.background
+    }
+  }
+
+  PopupCard {
+    id: actions
+    anchorItem: root
+    bar: root.bar
+    owner: root
+    open: root.actionsOpen
+    contentWidth: actions.fittedContentWidth(Style.space(264))
+    contentHeight: actions.fittedContentHeight(actionGroup.implicitHeight)
+    Column {
+      id: actionGroup
+      width: parent.width
+      spacing: Style.space(8)
+      Text {
+        width: parent.width
+        wrapMode: Text.Wrap
+        textFormat: Text.PlainText
+        text: root.localStatus === "done"
+          ? "Window saved privately in Pictures → Odotsy. Attach it to Dot only if you want to share it."
+          : root.localStatus === "failed" ? "Capture failed. Focus an app window and try again."
+          : "Take a local snapshot of the focused app. Nothing is uploaded."
+        color: Commons.Color.foreground
+      }
+      Repeater {
+        model: ["Capture focused window…", "Clear local indicator"]
+        delegate: Rectangle {
+          required property string modelData
+          required property int index
+          width: actionGroup.width
+          height: Style.space(32)
+          radius: Style.space(5)
+          color: actionMouse.containsMouse ? Commons.Util.alpha(Commons.Color.foreground, 0.14) : "transparent"
+          Text {
+            anchors.left: parent.left
+            anchors.leftMargin: Style.space(8)
+            anchors.verticalCenter: parent.verticalCenter
+            color: Commons.Color.foreground
+            textFormat: Text.PlainText
+            text: modelData
+          }
+          MouseArea {
+            id: actionMouse
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: {
+              if (index === 0) root.beginCapture()
+              else if (!localCapture.running) { root.unreadLocal = false; root.localStatus = "idle" }
+            }
+          }
+        }
+      }
     }
   }
 
@@ -80,7 +225,7 @@ BarWidget {
     Rectangle {
       anchors.fill: parent
       radius: Style.space(6)
-      color: root.bar ? root.bar.background : Color.background
+      color: root.bar ? root.bar.background : Commons.Color.background
       border.width: 1
       border.color: Qt.darker(tabLabel.color, 2)
 
@@ -88,7 +233,7 @@ BarWidget {
         id: tabLabel
         anchors.centerIn: parent
         text: "󰏋  pop out"
-        color: root.bar ? root.bar.barForeground : Color.foreground
+        color: root.bar ? root.bar.barForeground : Commons.Color.foreground
         font.family: root.bar ? root.bar.fontFamily : Style.font.family
         font.pixelSize: Style.font.body
       }

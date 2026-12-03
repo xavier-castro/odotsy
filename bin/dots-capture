@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+set -euo pipefail
+# Only called by a deliberate local menu click. No clipboard, sharing, upload,
+# automatically triggered capture, or control of the target application.
+umask 077
+address=$(hyprctl -j activewindow | jq -er '.address | select(type == "string" and test("^0x[0-9a-fA-F]+$") and . != "0x0")')
+folder="$(xdg-user-dir PICTURES)/Odotsy"
+[[ "$folder" == /* ]]
+mkdir -p -- "$folder"
+[[ ! -L "$folder" && -d "$folder" ]]
+shot=$(mktemp --suffix=.png "$folder/Window-$(date +%F-%H%M%S)-XXXXXX")
+trap 'rm -f -- "$shot"' EXIT
+HYPRUSE_READONLY=1 timeout 25s hypruse screenshot --window "$address" --lossless --out "$shot" >/dev/null
+[[ -s "$shot" ]]
+chmod 600 "$shot"
+trap - EXIT
+printf '%s\n' "$shot"
