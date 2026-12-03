@@ -10,7 +10,7 @@ import qs.Ui
 // Prefer the shared Personal Agents Drawer. Preserve standalone Odotsy as a fallback.
 BarWidget {
   id: root
-  moduleName: "telep.dots"
+  moduleName: "xavier-castro.odotsy"
 
   // Dropdown geometry, monitor-local. Handed to bin/dots-toggle on every click.
   readonly property int dropWidth: Number(setting("width", 480))

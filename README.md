@@ -23,7 +23,7 @@ omarchy plugin add https://github.com/xavier-castro/odotsy.git --enable
 omarchy restart shell
 ```
 
-That's it. The widget lands in the center of the bar; move it with `omarchy bar move telep.dots --section right` (or `left`).
+That's it. The widget lands in the center of the bar; move it with `omarchy bar move xavier-castro.odotsy --section right` (or `left`).
 
 The first click opens ChatGPT Dots as an Omarchy web app in your default browser, using your normal browser profile. If you are already signed in to chatgpt.com there, you land straight in Dots. If not, sign in once in that window, like on any other site. After that your dot is one click away.
 
@@ -39,7 +39,7 @@ Everything below ships with Omarchy; there is nothing extra to install.
 ### Remove
 
 ```sh
-omarchy plugin remove telep.dots
+omarchy plugin remove xavier-castro.odotsy
 ```
 
 It leaves nothing behind: no config edits, no state files, no services.
@@ -68,10 +68,10 @@ Popped out, it is the full ChatGPT web app in a normal tiled window:
 Set from the bar's widget settings, or from a terminal:
 
 ```sh
-omarchy bar set telep.dots width 560             # dropdown width in px, 360-1200 (default 480)
-omarchy bar set telep.dots heightPercent 70      # dropdown height, % of the screen, 30-90 (default 60)
-omarchy bar set telep.dots avatar ~/Pictures/my-dot.png
-omarchy bar set telep.dots url https://chatgpt.com/dots/<your-dot-id>
+omarchy bar set xavier-castro.odotsy width 560             # dropdown width in px, 360-1200 (default 480)
+omarchy bar set xavier-castro.odotsy heightPercent 70      # dropdown height, % of the screen, 30-90 (default 60)
+omarchy bar set xavier-castro.odotsy avatar ~/Pictures/my-dot.png
+omarchy bar set xavier-castro.odotsy url https://chatgpt.com/dots/<your-dot-id>
 ```
 
 Size and URL changes apply the next time the dropdown opens (close a running Dots window first for a new URL).
@@ -80,8 +80,8 @@ Size and URL changes apply the next time the dropdown opens (close a running Dot
 
 Out of the box the bar shows a white cloud Dot, and the dropdown opens `chatgpt.com/dots/home`, which takes you to your dot. To make it yours:
 
-1. Save a picture of your dot as a square PNG (transparent corners if you want it round) and run `omarchy bar set telep.dots avatar /path/to/it.png`.
-2. Optionally, open your dot in the browser, copy the `chatgpt.com/dots/<id>` address, and run `omarchy bar set telep.dots url <that address>` to skip the home page.
+1. Save a picture of your dot as a square PNG (transparent corners if you want it round) and run `omarchy bar set xavier-castro.odotsy avatar /path/to/it.png`.
+2. Optionally, open your dot in the browser, copy the `chatgpt.com/dots/<id>` address, and run `omarchy bar set xavier-castro.odotsy url <that address>` to skip the home page.
 
 The plugin cannot see your ChatGPT account, so it does not pick your dot up by itself or follow changes to it. If you customize your dot, save the image again.
 
@@ -104,9 +104,9 @@ The plugin makes no network requests and reads no browser data. Everything you t
 ## Troubleshooting
 
 - **Click focuses a normal window instead of dropping down.** A Dots window is already open somewhere (popped out, or opened by hand). Close it and click the dot again.
-- **Nothing happens on click.** Run `~/.config/omarchy/plugins/telep.dots/bin/dots-toggle` in a terminal and read the error; the usual cause is no Chromium-based default browser.
+- **Nothing happens on click.** Run `~/.config/omarchy/plugins/xavier-castro.odotsy/bin/dots-toggle` in a terminal and read the error; the usual cause is no Chromium-based default browser.
 - **The dropdown shows a login page.** You are not signed in to chatgpt.com in your default browser. Sign in inside the dropdown once.
-- **The widget is missing after install.** `omarchy-shell shell rescanPlugins`, then `omarchy plugin enable telep.dots`.
+- **The widget is missing after install.** `omarchy-shell shell rescanPlugins`, then `omarchy plugin enable xavier-castro.odotsy`.
 
 ## Not affiliated
 
