@@ -1,0 +1,88 @@
+#!/usr/bin/env python3
+"""Count only locally delivered native ChatGPT toasts matching our Dot label."""
+import argparse
+import json
+import os
+from pathlib import Path
+import re
+import stat
+import tempfile
+import time
+
+LIMIT = 4 * 1024 * 1024
+
+def read(path, limit=LIMIT):
+    # Omarchy replaces these files atomically. Reject symlinks and special files.
+    try:
+        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+        with os.fdopen(fd, "rb") as f:
+            st = os.fstat(f.fileno())
+            if not stat.S_ISREG(st.st_mode) or st.st_uid != os.getuid() or st.st_size > limit:
+                return None
+            data = f.read(limit + 1)
+            return json.loads(data) if len(data) <= limit else None
+    except (OSError, ValueError, RecursionError):
+        return None
+
+def key_for(row, title, since, now):
+    if not isinstance(row, dict):
+        return None
+    if (row.get("app"), row.get("appIcon"), row.get("source"), row.get("groupKey")) != (
+        "ChatGPT", "chatgpt", "ChatGPT", "app:chatgpt"
+    ):
+        return None
+    label = row.get("summary")
+    if not isinstance(label, str) or label.strip().casefold() != title:
+        return None
+    ts, key = row.get("ts"), row.get("key")
+    if type(ts) not in (int, float) or not since < ts <= now + 1:
+        return None
+    return key if isinstance(key, str) and re.fullmatch(r"[a-zA-Z0-9_-]{1,100}", key) else None
+
+def count(directory, title, since, now):
+    seen = set()
+    for name in ("live.json", "history.json"):
+        rows = read(directory / name)
+        if not isinstance(rows, list):
+            continue
+        for row in rows:
+            key = key_for(row, title, since, now)
+            if key:
+                seen.add(key)
+                if len(seen) == 100: return 100
+    return len(seen)
+
+def valid_timestamp(value, now):
+    return type(value) in (int, float) and 0 < value <= now + 1
+
+def mark(path, now):
+    path.parent.mkdir(mode=0o700, exist_ok=True, parents=True)
+    st = path.parent.lstat()
+    if not stat.S_ISDIR(st.st_mode) or st.st_uid != os.getuid():
+        raise OSError("Invalid Odotsy state directory")
+    with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as w:
+        tmp = Path(w.name)
+        w.write(json.dumps(now).encode())
+    try: os.replace(tmp, path)
+    finally: tmp.unlink(missing_ok=True)
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("action", choices=("count", "clear"))
+    parser.add_argument("title", nargs="?", default="dot")
+    args = parser.parse_args()
+    title = args.title.strip().casefold()
+    if not 1 <= len(title) <= 64:
+        raise SystemExit(2)
+    root = Path.home() / ".local" / "state"
+    state = root / "odotsy" / "reply-seen.json"
+    now = time.time()
+    since = read(state, 128)
+    if args.action == "clear" or not valid_timestamp(since, now):
+        mark(state, now)
+        print(0)
+        return
+    print(count(root / "omarchy" / "notifications", title, since, now))
+
+if __name__ == "__main__":
+    main()

@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "xavier-castro.odotsy",
   "name": "Odotsy",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "author": "telep",
   "license": "MIT",
   "description": "ChatGPT Dots in the bar: click your dot and the chat drops down from the top. Pop it out into a window when you need more room.",
@@ -28,7 +28,9 @@
       "width": 480,
       "heightPercent": 60,
       "avatar": "",
-      "url": "https://chatgpt.com/dots/home"
+      "url": "https://chatgpt.com/dots/home",
+      "dotBadges": false,
+      "dotToastTitle": "dot"
     },
     "schema": [
       {
@@ -62,6 +64,18 @@
         "label": "Dots URL",
         "defaultValue": "https://chatgpt.com/dots/home",
         "description": "Your dot's page, e.g. https://chatgpt.com/dots/<id>."
+      },
+      {
+        "key": "dotBadges",
+        "type": "boolean",
+        "label": "Count local Dot desktop alerts",
+        "defaultValue": false
+      },
+      {
+        "key": "dotToastTitle",
+        "type": "string",
+        "label": "Exact Dot notification title",
+        "defaultValue": "dot"
       }
     ]
   }

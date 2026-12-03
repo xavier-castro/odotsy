@@ -16,6 +16,10 @@ The cloud wears an animated ellipsis while the widget opens Dots or captures a w
 
 To bind a global shortcut, point Hyprland at the installed `bin/dots-hotkey` script. It toggles the Dots tab in the shared drawer, or the standalone Odotsy popup when the drawer isn’t installed.
 
+### Dot reply badge (experimental)
+
+Enable it with `omarchy bar set xavier-castro.odotsy dotBadges true --json`. It counts new local Omarchy notification records whose native ChatGPT source and exact title match your Dot (default title `dot`). It starts from zero, does not use, retain, or transmit notification bodies, and does not represent cloud unread counts or progress. Right-click → **Clear Dot alerts** to reset the count. Set `dotToastTitle` if your Dot uses another title. This feature does not alter the icon of ChatGPT’s native notifications.
+
 ## Install
 
 ```sh

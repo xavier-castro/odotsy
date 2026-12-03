@@ -23,6 +23,12 @@ BarWidget {
   readonly property string toggleBin: Qt.resolvedUrl("bin/dots-toggle").toString().replace("file://", "")
   readonly property string drawerBin: Qt.resolvedUrl("bin/dots-drawer").toString().replace("file://", "")
   readonly property string captureBin: Qt.resolvedUrl("bin/dots-capture").toString().replace("file://", "")
+  readonly property bool dotBadgesEnabled: setting("dotBadges", false) === true
+  readonly property string dotToastTitle: String(setting("dotToastTitle", "dot")).slice(0, 64)
+  readonly property string badgeBin: Qt.resolvedUrl("bin/dots-notifications").toString().replace("file://", "")
+  readonly property string stateDir: Quickshell.env("HOME") + "/.local/state/"
+  property int dotAlertCount: 0
+  readonly property int badgeCount: dotAlertCount + (unreadLocal ? 1 : 0)
   property string localStatus: "idle"
   readonly property bool thinking: localStatus === "running" || drawer.running || standalone.running
   property bool unreadLocal: false
@@ -30,6 +36,62 @@ BarWidget {
   property bool dropped: false
 
   function close() { actionsOpen = false }
+
+  function queueBadge() {
+    if (dotBadgesEnabled) badgeRefresh.restart()
+  }
+  onDotBadgesEnabledChanged: {
+    if (dotBadgesEnabled) queueBadge()
+    else dotAlertCount = 0
+  }
+  onDotToastTitleChanged: queueBadge()
+  Component.onCompleted: queueBadge()
+
+  Timer {
+    id: badgeRefresh
+    interval: 150
+    onTriggered: {
+      if (badgeRead.running || badgeClear.running) { restart(); return }
+      if (root.dotBadgesEnabled) badgeRead.running = true
+    }
+  }
+  Timer {
+    // Fallback for Quickshell builds that miss an atomic rename.
+    interval: 15000
+    repeat: true
+    running: root.dotBadgesEnabled
+    onTriggered: root.queueBadge()
+  }
+  FileView {
+    path: root.dotBadgesEnabled ? root.stateDir + "omarchy/notifications/live.json" : ""
+    watchChanges: root.dotBadgesEnabled
+    printErrors: false
+    onFileChanged: root.queueBadge()
+  }
+  FileView {
+    path: root.dotBadgesEnabled ? root.stateDir + "omarchy/notifications/history.json" : ""
+    watchChanges: root.dotBadgesEnabled
+    printErrors: false
+    onFileChanged: root.queueBadge()
+  }
+  Process {
+    id: badgeRead
+    command: [root.badgeBin, "count", root.dotToastTitle]
+    stdout: StdioCollector { id: badgeOutput; waitForEnd: true }
+    onExited: function(code) {
+      var raw = badgeOutput.text.trim()
+      if (!root.dotBadgesEnabled || badgeClear.running) return
+      root.dotAlertCount = code === 0 && /^[0-9]{1,3}$/.test(raw) ? Math.min(100, Number(raw)) : 0
+    }
+  }
+  Process {
+    id: badgeClear
+    command: [root.badgeBin, "clear", root.dotToastTitle]
+    onExited: function(code) {
+      if (code === 0) root.dotAlertCount = 0
+      root.queueBadge()
+    }
+  }
 
   Process {
     id: drawer
@@ -88,6 +150,7 @@ BarWidget {
     hasVisualContent: true
     tooltipText: root.localStatus === "running" ? "Dots: capturing a window"
                  : root.thinking ? "Dots: opening"
+                 : root.dotAlertCount > 0 ? "Dots: new desktop alerts"
                  : root.localStatus === "done" ? "Dots: local capture complete"
                  : root.localStatus === "failed" ? "Dots: local capture failed" : "Dots"
     onPressed: function(mouseButton) {
@@ -170,18 +233,18 @@ BarWidget {
     parent: icon
     anchors.right: parent.right
     anchors.top: parent.top
-    width: Math.max(9, icon.width * 0.42)
+    width: root.badgeCount >= 10 ? 12 : Math.max(9, icon.width * 0.42)
     height: width
     radius: width / 2
     color: Commons.Color.foreground
     border.color: Commons.Color.background
     border.width: 1
-    visible: root.unreadLocal
+    visible: root.badgeCount > 0
     Text {
       anchors.centerIn: parent
       textFormat: Text.PlainText
-      text: "1"
-      font.pixelSize: Math.max(7, parent.width - 3)
+      text: root.badgeCount >= 10 ? "9+" : String(root.badgeCount)
+      font.pixelSize: root.badgeCount >= 10 ? 6 : Math.max(7, parent.width - 3)
       color: Commons.Color.background
     }
   }
@@ -209,7 +272,8 @@ BarWidget {
         color: Commons.Color.foreground
       }
       Repeater {
-        model: ["Capture focused window…", "Clear local indicator"]
+        model: root.dotBadgesEnabled ? ["Capture focused window…", "Clear local indicator", "Clear Dot alerts"]
+                                     : ["Capture focused window…", "Clear local indicator"]
         delegate: Rectangle {
           required property string modelData
           required property int index
@@ -232,7 +296,8 @@ BarWidget {
             cursorShape: Qt.PointingHandCursor
             onClicked: {
               if (index === 0) root.beginCapture()
-              else if (!localCapture.running) { root.unreadLocal = false; root.localStatus = "idle" }
+              else if (index === 1 && !localCapture.running) { root.unreadLocal = false; root.localStatus = "idle" }
+              else if (index === 2 && !badgeClear.running) badgeClear.running = true
             }
           }
         }
