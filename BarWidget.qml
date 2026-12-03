@@ -24,6 +24,7 @@ BarWidget {
   readonly property string drawerBin: Qt.resolvedUrl("bin/dots-drawer").toString().replace("file://", "")
   readonly property string captureBin: Qt.resolvedUrl("bin/dots-capture").toString().replace("file://", "")
   property string localStatus: "idle"
+  readonly property bool thinking: localStatus === "running" || drawer.running || standalone.running
   property bool unreadLocal: false
   property bool actionsOpen: false
   property bool dropped: false
@@ -34,6 +35,10 @@ BarWidget {
     id: drawer
     command: [root.drawerBin]
     onExited: function(code) { if (code !== 0) root.toggleStandalone() }
+  }
+
+  Process {
+    id: standalone
   }
 
   Process {
@@ -58,7 +63,9 @@ BarWidget {
 
   function toggleStandalone() {
     centerX = Math.round(button.mapToItem(null, button.width / 2, 0).x)
-    Quickshell.execDetached([toggleBin, String(centerX), String(dropTop), String(dropWidth), String(dropHeight), url])
+    if (standalone.running) return
+    standalone.command = [toggleBin, String(centerX), String(dropTop), String(dropWidth), String(dropHeight), url]
+    standalone.running = true
   }
 
   Connections {
@@ -80,13 +87,14 @@ BarWidget {
     fixedWidth: icon.width + 2 * scaledHorizontalMargin
     hasVisualContent: true
     tooltipText: root.localStatus === "running" ? "Dots: capturing a window"
+                 : root.thinking ? "Dots: opening"
                  : root.localStatus === "done" ? "Dots: local capture complete"
                  : root.localStatus === "failed" ? "Dots: local capture failed" : "Dots"
     onPressed: function(mouseButton) {
       if (mouseButton === Qt.RightButton) root.actionsOpen = !root.actionsOpen
       else if (mouseButton === Qt.LeftButton) {
         root.actionsOpen = false
-        if (!drawer.running) drawer.running = true
+        if (!drawer.running && !standalone.running) drawer.running = true
       }
     }
 
@@ -110,12 +118,38 @@ BarWidget {
     color: "transparent"
     border.width: 1
     border.color: Commons.Color.foreground
-    visible: root.localStatus === "running"
+    visible: root.thinking
     SequentialAnimation on opacity {
-      running: root.localStatus === "running" && Style.duration(250) > 0
+      running: root.thinking && Style.duration(250) > 0
       loops: Animation.Infinite
       NumberAnimation { from: 1; to: 0.25; duration: Style.duration(250) }
       NumberAnimation { from: 0.25; to: 1; duration: Style.duration(250) }
+    }
+  }
+
+  Row {
+    parent: icon
+    anchors.horizontalCenter: parent.horizontalCenter
+    y: parent.height * 0.64
+    spacing: 1
+    visible: root.thinking
+    Repeater {
+      model: 3
+      delegate: Rectangle {
+        required property int index
+        width: Math.max(2, Math.round(icon.width * 0.10))
+        height: width
+        radius: width / 2
+        color: "#30364b"
+        SequentialAnimation on opacity {
+          running: root.thinking && Style.duration(250) > 0
+          loops: Animation.Infinite
+          PauseAnimation { duration: Style.duration(index * 90) }
+          NumberAnimation { from: 0.25; to: 1; duration: Style.duration(190) }
+          NumberAnimation { from: 1; to: 0.25; duration: Style.duration(190) }
+          PauseAnimation { duration: Style.duration((2 - index) * 90) }
+        }
+      }
     }
   }
 

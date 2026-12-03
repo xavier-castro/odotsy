@@ -2,10 +2,23 @@
 set -euo pipefail
 # The Drawer owns the browser profile and special workspace. Do not launch a
 # second Dots browser. An unavailable Drawer returns failure to the QML fallback.
-reply=$(hyprctl eval '
+toggle=false
+case "${1:-}" in
+  "") ;;
+  --toggle) toggle=true ;;
+  *) exit 2 ;;
+esac
+drawer_bin="${XDG_CONFIG_HOME:-$HOME/.config}/omarchy/plugins/io.github.caiomsantos95.personal-agents-drawer/bin/agents-drawer"
+[[ -x "$drawer_bin" ]] || exit 1
+reply=$(hyprctl eval "local toggle = $toggle; "'
   local drawer = agents_drawer
   if type(drawer) ~= "table" or type(drawer.show) ~= "function" then
     error("Personal Agents Drawer unavailable")
+  end
+  local ws = hl.get_workspace("special:agents")
+  if toggle and ws and ws.visible and drawer.current == "dots" then
+    drawer.hide()
+    return
   end
   drawer.show("dots")
   if drawer.current ~= "dots" then error("Dots is disabled in the drawer") end

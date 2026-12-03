@@ -12,6 +12,10 @@ With Personal Agents Drawer enabled and its Dots entry turned on, the cloud butt
 
 Right-click the cloud and choose **Capture focused window** to save a one-window PNG to your Pictures/Odotsy folder using Hypruse in read-only mode. The ring shows capture in progress, the green or orange dot shows the result, and the badge marks an unacknowledged local result. Use **Clear local indicator** to dismiss it. No screenshot leaves the machine unless you attach it yourself. These are local capture indicators, not cloud ChatGPT activity or unread status. Odotsy does not grant remote control.
 
+The cloud wears an animated ellipsis while the widget opens Dots or captures a window. It does not track cloud reply generation.
+
+To bind a global shortcut, point Hyprland at the installed `bin/dots-hotkey` script. It toggles the Dots tab in the shared drawer, or the standalone Odotsy popup when the drawer isn’t installed.
+
 ## Install
 
 ```sh

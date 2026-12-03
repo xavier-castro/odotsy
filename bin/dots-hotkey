@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+set -euo pipefail
+here=$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")
+if "$here/dots-drawer" --toggle; then exit 0; fi
+read -r width height < <(hyprctl -j monitors | jq -r '.[] | select(.focused and .scale>0) | "\(.width/.scale|floor) \(.height/.scale|floor)"')
+[[ "$width" =~ ^[0-9]+$ && "$height" =~ ^[0-9]+$ ]]
+exec "$here/dots-toggle" "$((width / 2))" 40 480 "$((height * 60 / 100))"
